@@ -3,6 +3,7 @@ from drafter import (
     Page,
     Button,
     TextBox,
+    SelectBox,
     Header,
     start_server
 )
@@ -44,67 +45,63 @@ def index(state: State):
         ]
     )
 
-
 @route
 def add_diver_page(state: State):
     
     """this page allows the user to enter divers for the meet"""
     
     return Page(state, [
-        Header("Add a Diver"),
+    Header("Add a Diver"),
 
-        "Diver Name:",
-        TextBox("name"),
+    "Diver Name:",
+    TextBox("name"),
 
-        "Year:",
-        TextBox("year"),
+    "Year:",
+    TextBox("year"),
 
-        "Dive 1 Name:",
-        TextBox("dive1_name"),
-        "Dive 1 Number:",
-        TextBox("dive1_number"),
-        "Dive 1 Position:",
-        TextBox("dive1_position"),
-        "Dive 1 DD:",
-        TextBox("dive1_DD"),
+    "Dive 1:",
+    SelectBox("dive1_name", [dive_choice(dive) for dive in DIVE_OPTIONS], dive_choice(DIVE_OPTIONS[0])),
 
-        "Dive 2 Name:",
-        TextBox("dive2_name"),
-        "Dive 2 Number:",
-        TextBox("dive2_number"),
-        "Dive 2 Position:",
-        TextBox("dive2_position"),
-        "Dive 2 DD:",
-        TextBox("dive2_DD"),
+    "Dive 2:",
+    SelectBox("dive2_name", [dive_choice(dive) for dive in DIVE_OPTIONS], dive_choice(DIVE_OPTIONS[0])),
+    
 
-        
+    "Dive 3:",
+    SelectBox("dive3_name", [dive_choice(dive) for dive in DIVE_OPTIONS], dive_choice(DIVE_OPTIONS[0])),
+    
 
-        Button("Add Diver", add_diver)
-    ])
+    "Dive 4:",
+    SelectBox("dive4_name", [dive_choice(dive) for dive in DIVE_OPTIONS], dive_choice(DIVE_OPTIONS[0])),
 
+    "Dive 5:",
+    SelectBox("dive5_name", [dive_choice(dive) for dive in DIVE_OPTIONS], dive_choice(DIVE_OPTIONS[0])),
+    
 
+    "Dive 6:",
+    SelectBox("dive6_name", [dive_choice(dive) for dive in DIVE_OPTIONS], dive_choice(DIVE_OPTIONS[0])),
+    
+
+    Button("Add Diver", add_diver)
+])
 
 @route
 def add_diver(state: State, name: str, year: str,
-              dive1_name: str, dive1_number: int, dive1_position: str, dive1_DD: float,
-              dive2_name: str, dive2_number: int, dive2_position: str, dive2_DD: float):
-    
-    """this is allows the user to enter more than one diver"""
+              dive1_name: str, dive2_name: str, dive3_name: str,
+              dive4_name: str, dive5_name: str, dive6_name: str):
+    """Receive dropdown text, convert it to Dive objects, and add the diver."""
 
-    dive_list = [
-    Dive(dive1_name, dive1_number, dive1_position, dive1_DD),
-    Dive(dive2_name, dive2_number, dive2_position, dive2_DD)]
-    
-    new_diver = Diver(name, year, dive_list, 0.0, 0)
+  
+    dive1 = get_dive(dive1_name)
+    dive2 = get_dive(dive2_name)
+    dive3 = get_dive(dive3_name)
+    dive4 = get_dive(dive4_name)
+    dive5 = get_dive(dive5_name)
+    dive6 = get_dive(dive6_name)
 
-    
-    state.entries.append(new_diver)
-
-    return Page(state, [
-        "Diver added successfully!",
-        Button("Add Another Diver", add_diver_page),
-        Button("Start Meet", start_meet)
-    ])
+    return add_diver_with_dives(
+        state, name, year,
+        dive1, dive2, dive3, dive4, dive5, dive6
+    )
 
 
 @route
@@ -250,7 +247,7 @@ def final_results(state: State) -> Page:
 
 
 
-""" these were for unit testing only
+#universal dive constats
 d105C = Dive("forward 2-1/2 somersault", 105, "tuck", 2.2)
 d105B = Dive("forward 2-1/2 somersault", 105, "pike", 2.4)
 d107C = Dive("forward 3-1/2 somersault", 107, "tuck", 2.8)
@@ -265,9 +262,49 @@ d405B = Dive("inward 2-1/2 somersault", 405, "pike", 3.0)
 d407B = Dive("inward 3-1/2 somersault", 407, "pike", 3.7)
 d5154B = Dive("forward 2 somersaults 2 twists", 5154, "pike", 3.4)
 d5337D = Dive("reverse 1-1/2 somersaults 3-1/2 twists", 5337, "free", 3.5)
-d5255D = Dive("back 1-1/2 somersaults 2-1/2 twists", 5255, "free", 3.6)
+d5255B = Dive("back 1-1/2 somersaults 2-1/2 twists", 5255, "pike", 3.6)
 d5156B = Dive("forward 2 somersaults 3 twists", 5156, "pike", 3.8)
 
+
+# The dropdown uses readable text choices. Each choice is connected to
+# one complete Dive object in this list.
+DIVE_OPTIONS = [
+    d105C, d105B, d107C, d109C,
+    d203B, d205B, d207C,
+    d303B, d305B, d307C,
+    d405B, d407B,
+    d5154B, d5337D, d5255B, d5156B
+]
+
+
+def dive_choice(dive: Dive) -> str:
+    """Create a unique label for a dive in the dropdown."""
+    return dive.name + " (" + dive.position + ")"
+
+
+def get_dive(dive_choice_name: str) -> Dive:
+    """Find the complete Dive object selected in the dropdown."""
+    for dive in DIVE_OPTIONS:
+        if dive_choice(dive) == dive_choice_name:
+            return dive
+
+    return DIVE_OPTIONS[0]
+
+
+def add_diver_with_dives(state: State, name: str, year: str,
+                         dive1: Dive, dive2: Dive, dive3: Dive,
+                         dive4: Dive, dive5: Dive, dive6: Dive) -> Page:
+    """Add a diver after all six selections have become Dive objects."""
+    dive_list = [dive1, dive2, dive3, dive4, dive5, dive6]
+    new_diver = Diver(name, year, dive_list, 0.0, 0)
+    state.entries.append(new_diver)
+
+    return Page(state, [
+        "Diver added successfully!",
+        Button("Add Another Diver", add_diver_page),
+        Button("Start Meet", start_meet)
+    ])
+"""
 diver_1 = Diver("Jordan Rezepka", "senior",[d109C, d207C, d307C, d407B, d5156B, d5337D], 0,0)
 
 diver_2 = Diver("Carson Tyler", "junior", [d107C, d205B, d305B, d405B, d5154B, d5337D],0,0)
@@ -460,3 +497,4 @@ initial_state = State(
  
  
 start_server(initial_state)
+ 
